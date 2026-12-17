@@ -4,23 +4,9 @@
  *  1. 交易紀錄：時間戳記 | 日期 | 股票代號 | 股票名稱 | 交易型態 | 成交股數 | 成交單價 | 手續費及稅 | 實際收付總額 | 已實現損益 | 剩餘可賣股數
  *  2. 系統設定：Key-Value 儲存 CardOrder
  *  3. 期貨筆記：紀錄ID | 年 | 月份 | 盈虧金額 | 出入金 | 更新時間（自動建立並即時雲端同步）
- *
- * PWA API 說明（GitHub Pages 前端使用）：
- *  - doPost(e)：JSON API，body 為 { token, action, args }。
- *    token 必須與指令碼屬性（Script Properties）的 API_TOKEN 相符，
- *    未設定或不符一律回 { ok:false, error:'unauthorized' }（fail closed）。
- *    action 僅允許白名單函式（見 API_ACTIONS），回應為
- *    { ok:true, result } 或 { ok:false, error:訊息 }。
- *  - doGet(e)：無參數時原樣回傳 Index.html 介面；
- *    ?action=ping 時回 JSON 健康檢查 { ok:true, result:'pong' }。
- *  - 部署 Web App 時：執行身分＝我（部署者）、存取權＝任何人，
- *    並在「專案設定 → 指令碼屬性」設定 API_TOKEN 為長隨機字串。
  */
 
 function doGet(e) {
-  if (e && e.parameter && e.parameter.action === 'ping') {
-    return jsonApiResponse_({ ok: true, result: 'pong' });
-  }
   return HtmlService.createTemplateFromFile('Index')
     .evaluate()
     .setTitle('股票財務儀表板')
@@ -932,75 +918,4 @@ function getDashboardData() {
     holdingsList: holdingsList,
     monthlySeries: monthlySeries
   };
-}
-
-// =========================================================
-// PWA JSON API（doPost + Token 驗證 + 白名單 dispatch）
-// 前端（GitHub Pages PWA 的 api.js）以 POST 傳入
-// { token, action, args }，args 為參數陣列，依序展開傳入函式。
-// =========================================================
-
-var API_ACTIONS = {
-  // 讀取類
-  getDashboardData: { fn: getDashboardData, write: false },
-  getHistoryData: { fn: getHistoryData, write: false },
-  getFuturesMemoFromCloud: { fn: getFuturesMemoFromCloud, write: false },
-  getRealTimeStock: { fn: getRealTimeStock, write: false },
-  // 寫入類（以 LockService 保護，避免併發寫入互相覆蓋）
-  processTransaction: { fn: processTransaction, write: true },
-  updateTransaction: { fn: updateTransaction, write: true },
-  deleteTransaction: { fn: deleteTransaction, write: true },
-  saveCardOrderToCloud: { fn: saveCardOrderToCloud, write: true },
-  saveFuturesMemoToCloud: { fn: saveFuturesMemoToCloud, write: true },
-  addFuturesMemoToCloud: { fn: addFuturesMemoToCloud, write: true },
-  updateFuturesMemoInCloud: { fn: updateFuturesMemoInCloud, write: true },
-  deleteFuturesMemoFromCloud: { fn: deleteFuturesMemoFromCloud, write: true }
-};
-
-function jsonApiResponse_(payload) {
-  return ContentService
-    .createTextOutput(JSON.stringify(payload))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function doPost(e) {
-  try {
-    var body = {};
-    if (e && e.postData && e.postData.contents) {
-      body = JSON.parse(e.postData.contents) || {};
-    }
-
-    // Token 驗證：未設定 API_TOKEN 或不符，一律拒絕（fail closed）
-    var expectedToken = PropertiesService.getScriptProperties().getProperty('API_TOKEN');
-    if (!expectedToken || !body.token || body.token !== expectedToken) {
-      return jsonApiResponse_({ ok: false, error: 'unauthorized' });
-    }
-
-    var entry = API_ACTIONS[body.action];
-    if (!entry) {
-      return jsonApiResponse_({ ok: false, error: 'unknown action' });
-    }
-
-    var args = Array.isArray(body.args) ? body.args : [];
-    var result;
-
-    if (entry.write) {
-      var lock = LockService.getScriptLock();
-      if (!lock.tryLock(30000)) {
-        return jsonApiResponse_({ ok: false, error: '系統忙碌中，請稍後再試' });
-      }
-      try {
-        result = entry.fn.apply(null, args);
-      } finally {
-        lock.releaseLock();
-      }
-    } else {
-      result = entry.fn.apply(null, args);
-    }
-
-    return jsonApiResponse_({ ok: true, result: result === undefined ? null : result });
-  } catch (err) {
-    // 不外洩堆疊資訊，僅回傳錯誤訊息
-    return jsonApiResponse_({ ok: false, error: err && err.message ? err.message : '伺服器發生未知錯誤' });
-  }
 }
