@@ -1,0 +1,43 @@
+{
+  "background_color": "#f4f8f9",
+  "description": "股票交易紀錄、持股損益與期貨筆記儀表板，資料同步於 Google 試算表。",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icon-512.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "zh-Hant",
+  "name": "股票財務儀表板",
+  "scope": ".",
+  "short_name": "股票儀表板",
+  "start_url": ".",
+  "theme_color": "#0d9488"
+}
